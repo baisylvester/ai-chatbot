@@ -29,7 +29,12 @@ for (const name of readdirSync(worker)) if (name.endsWith(".map") || name === "R
 // Static files are served by Pages without invoking (or billing) the worker.
 const statics = readdirSync(dist, { withFileTypes: true })
   .filter((item) => item.name !== "_worker.js")
-  .map((item) => (item.isDirectory() ? `/${item.name}/*` : `/${item.name}`));
+  .flatMap((item) => {
+    if (item.isDirectory()) return [`/${item.name}/*`];
+    const path = `/${item.name}`;
+    // Pages redirects /name.html to /name before serving the static asset.
+    return item.name.endsWith(".html") ? [path, path.slice(0, -5)] : [path];
+  });
 // Browsers ask for /favicon.ico on their own. There is none (the icon is icon.svg), so let Pages
 // answer that 404 itself instead of starting the worker for it.
 statics.push("/favicon.ico");
